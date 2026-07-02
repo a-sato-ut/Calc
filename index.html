@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weighted Average & Entropy Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f5f7;
+      color: #1f2937;
+    }
+
+    .page {
+      width: 100vw;
+      min-height: 100vh;
+      display: flex;
+      gap: 24px;
+      padding: 32px;
+    }
+
+    .panel {
+      flex: 1;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.2;
+    }
+
+    .description {
+      margin: 0;
+      color: #6b7280;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-weight: 650;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 18px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .ratio-label {
+      align-self: end;
+      padding-bottom: 13px;
+      color: #6b7280;
+      font-size: 24px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .ratio-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .result {
+      margin-top: auto;
+      padding: 20px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+    }
+
+    .result-title {
+      margin: 0 0 8px;
+      color: #6b7280;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .result-value {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 800;
+      word-break: break-all;
+    }
+
+    .formula {
+      margin: 10px 0 0;
+      color: #6b7280;
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .error {
+      color: #dc2626;
+      font-weight: 700;
+    }
+
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .example {
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .example:hover {
+      background: #e0e7ff;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="panel">
+      <h1>加重平均</h1>
+      <p class="description">
+        2つの値を、指定した比率で混ぜたときの平均を計算します。
+        例: 0.05 と 1.0 を 100:20 で混ぜる。
+      </p>
+
+      <div class="examples">
+        <span class="example" onclick="setWeightedExample(0.05, 1.0, 100, 20)">0.05, 1.0, 100:20</span>
+        <span class="example" onclick="setWeightedExample(4.5, 6.5, 100, 20)">4.5, 6.5, 100:20</span>
+      </div>
+
+      <div class="form-grid">
+        <label>
+          値1
+          <input id="waValue1" type="number" step="any" value="0.05" />
+        </label>
+
+        <label>
+          値2
+          <input id="waValue2" type="number" step="any" value="1.0" />
+        </label>
+
+        <div class="full ratio-grid">
+          <label>
+            比率1
+            <input id="waRatio1" type="number" step="any" value="100" />
+          </label>
+
+          <div class="ratio-label">:</div>
+
+          <label>
+            比率2
+            <input id="waRatio2" type="number" step="any" value="20" />
+          </label>
+        </div>
+      </div>
+
+      <div class="result">
+        <p class="result-title">結果</p>
+        <p id="waResult" class="result-value">0.2083333333</p>
+        <p id="waFormula" class="formula">(0.05 × 100 + 1 × 20) / (100 + 20)</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h1>エントロピー</h1>
+      <p class="description">
+        2カテゴリの比率から、bits単位のエントロピー
+        H = -p log₂ p - (1-p) log₂(1-p) を計算します。
+      </p>
+
+      <div class="examples">
+        <span class="example" onclick="setEntropyExample('10:90')">10:90</span>
+        <span class="example" onclick="setEntropyExample('0.1')">0.1</span>
+      </div>
+
+      <div class="form-grid">
+        <label class="full">
+          比率 または p
+          <input id="entropyInput" type="text" value="10:90" placeholder="例: 10:90 または 0.1" />
+        </label>
+      </div>
+
+      <div class="result">
+        <p class="result-title">結果</p>
+        <p id="entropyResult" class="result-value">0.4689955936 bits</p>
+        <p id="entropyFormula" class="formula">p = 10 / (10 + 90) = 0.1</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function formatNumber(x) {
+      if (!Number.isFinite(x)) return "NaN";
+      const rounded = Number(x.toFixed(10));
+      return rounded.toString();
+    }
+
+    function readNumber(id, name) {
+      const value = Number(document.getElementById(id).value);
+      if (!Number.isFinite(value)) {
+        throw new Error(`${name}には数値を入力してください。`);
+      }
+      return value;
+    }
+
+    function readRatioPair(aId, bId) {
+      const a = readNumber(aId, "比率1");
+      const b = readNumber(bId, "比率2");
+
+      if (a < 0 || b < 0 || a + b <= 0) {
+        throw new Error("比率は非負で、合計が正になる必要があります。");
+      }
+
+      return [a, b];
+    }
+
+    function parseRatioText(text) {
+      const parts = text.trim().split(":");
+      if (parts.length !== 2) {
+        throw new Error("比率は 10:90 のように入力するか、p を 0.1 のように入力してください。");
+      }
+
+      const a = Number(parts[0].trim());
+      const b = Number(parts[1].trim());
+
+      if (!Number.isFinite(a) || !Number.isFinite(b)) {
+        throw new Error("比率には数値を入力してください。");
+      }
+
+      if (a < 0 || b < 0 || a + b <= 0) {
+        throw new Error("比率は非負で、合計が正になる必要があります。");
+      }
+
+      return [a, b];
+    }
+
+    function calculateWeightedAverage() {
+      const resultEl = document.getElementById("waResult");
+      const formulaEl = document.getElementById("waFormula");
+
+      try {
+        const x = readNumber("waValue1", "値1");
+        const y = readNumber("waValue2", "値2");
+        const [a, b] = readRatioPair("waRatio1", "waRatio2");
+
+        const result = (x * a + y * b) / (a + b);
+
+        resultEl.className = "result-value";
+        resultEl.textContent = formatNumber(result);
+        formulaEl.textContent = `(${x} × ${a} + ${y} × ${b}) / (${a} + ${b})`;
+      } catch (e) {
+        resultEl.className = "result-value error";
+        resultEl.textContent = "Error";
+        formulaEl.textContent = e.message;
+      }
+    }
+
+    function entropyBinary(p) {
+      if (p < 0 || p > 1) {
+        throw new Error("p は 0 以上 1 以下である必要があります。");
+      }
+
+      if (p === 0 || p === 1) return 0;
+
+      return -p * Math.log2(p) - (1 - p) * Math.log2(1 - p);
+    }
+
+    function calculateEntropy() {
+      const resultEl = document.getElementById("entropyResult");
+      const formulaEl = document.getElementById("entropyFormula");
+      const text = document.getElementById("entropyInput").value.trim();
+
+      try {
+        let p;
+        let formulaText;
+
+        if (text.includes(":")) {
+          const [a, b] = parseRatioText(text);
+          p = a / (a + b);
+          formulaText = `p = ${a} / (${a} + ${b}) = ${formatNumber(p)}`;
+        } else {
+          p = Number(text);
+          if (!Number.isFinite(p)) {
+            throw new Error("p または 10:90 のような比率を入力してください。");
+          }
+          formulaText = `p = ${formatNumber(p)}, 1 - p = ${formatNumber(1 - p)}`;
+        }
+
+        const h = entropyBinary(p);
+
+        resultEl.className = "result-value";
+        resultEl.textContent = `${formatNumber(h)} bits`;
+        formulaEl.textContent = formulaText;
+      } catch (e) {
+        resultEl.className = "result-value error";
+        resultEl.textContent = "Error";
+        formulaEl.textContent = e.message;
+      }
+    }
+
+    function setWeightedExample(x, y, a, b) {
+      document.getElementById("waValue1").value = x;
+      document.getElementById("waValue2").value = y;
+      document.getElementById("waRatio1").value = a;
+      document.getElementById("waRatio2").value = b;
+      calculateWeightedAverage();
+    }
+
+    function setEntropyExample(value) {
+      document.getElementById("entropyInput").value = value;
+      calculateEntropy();
+    }
+
+    function attachAutoCalculation() {
+      const weightedInputs = ["waValue1", "waValue2", "waRatio1", "waRatio2"];
+      weightedInputs.forEach(id => {
+        document.getElementById(id).addEventListener("input", calculateWeightedAverage);
+      });
+
+      document.getElementById("entropyInput").addEventListener("input", calculateEntropy);
+    }
+
+    attachAutoCalculation();
+    calculateWeightedAverage();
+    calculateEntropy();
+  </script>
+</body>
+</html>
